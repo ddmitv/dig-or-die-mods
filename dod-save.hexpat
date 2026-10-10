@@ -1,6 +1,6 @@
-#pragma description Dig Or Die Uncompressed Save File
+#pragma description Dig Or Die Save File
 #pragma endian little
-#pragma magic [ 09 53 41 56 45 20 46 49 4C 45 ] @ 0x00
+#pragma magic [ 1F 09 53 41 56 45 20 46 49 4C 45 ] @ 0x00
 #pragma author ddmitv
 
 // === Pattern for ImHex Editor ===
@@ -12,15 +12,9 @@
 //
 // Dig or Die Steam page: https://store.steampowered.com/app/315460/Dig_or_Die
 //
-// The original save files are stored compressed form using the LZF compression algorithm (see CLZF2 class),
-// so you first need to decompress them to use this pattern.
-//
-// Original LZF algorithm: liblzf (by Marc Alexander Lehmann):
-// - http://software.schmorp.de/pkg/liblzf.html (use Wayback Machine to see since it may be unavailable)
-// liblzf Github mirror:
-// - https://github.com/nemequ/liblzf
-// Possible C# implementation used in game:
-// - https://github.com/Chaser324/LZF/blob/master/CLZF2.cs (although some parts of code are different)
+// This pattern supports both compressed and decompressed save files.
+// If the file is compressed, open the "Decompressed" section in the Pattern Data to view decompressed save file,
+// or alternatively open virtual file that contains decompressed data (again, in the Pattern Data view).
 //
 // By default, World Data cells pattern is disabled.
 // You can enable it (show_world_data_pattern) via Settings tab of the Pattern Editor view (WARNING: It will take ~10 seconds to load pattern data and ImHex could freeze).
@@ -33,9 +27,23 @@
 // The file is split into 8 sections: Header, Params Data, Items Data, Players, Environments, World Data, Units Data, Vars Data.
 // Each section has its own magic string at the end of section (and also every save file starts with the magic string).
 // Uses C# BinaryFormatter to serialize "CParams" and "GVars" classes.
+// The original save files are compressed using the LZF compression algorithm (see CLZF2 class).
+//
+// Original LZF algorithm: liblzf (by Marc Alexander Lehmann):
+// - http://software.schmorp.de/pkg/liblzf.html (use Wayback Machine to see since it may be unavailable)
+// liblzf Github mirror:
+// - https://github.com/nemequ/liblzf
+// Possible C# implementation used in game:
+// - https://github.com/Chaser324/LZF/blob/master/CLZF2.cs (although some parts of code are different)
 
 import type.magic;
 import std.core;
+
+#ifdef __IMHEX__
+    import hex.core;
+    import hex.provider;
+    import hex.dec;
+#endif
 
 bool show_world_data_pattern in;
 s32 world_width in;
@@ -44,6 +52,13 @@ s32 world_height in;
 // default values
 if (world_width == 0) { world_width = 1024; }
 if (world_height == 0) { world_height = 1024; }
+
+// settings for ImHex-Patterns unit test save file
+#ifdef __PL_UNIT_TESTS__
+show_world_data_pattern = true;
+world_width = 64;
+world_height = 64;
+#endif
 
 // Reverse engineered from DigOrDie!DllGetSaveOffset@0x1470 function from helper library DigOrDie.dll,
 // provided in C# via SWorldDll.GetSaveOffset
@@ -66,14 +81,16 @@ fn total_save_offset(u32 x) {
 
 fn lookup_code_name(s16 id) {
     std::assert(id >= 1, std::format("Invalid item id: {}", id));
-    std::assert(id < data.items_data.count, std::format("Item id out of range: {} (max id: {})", id, data.items_data.count - 1));
+    std::assert(id < data.save.items_data.count, std::format("Item id out of range: {} (max id: {})", id, data.save.items_data.count - 1));
     // id - 1 for accounting for the 0th `null` item
-    return data.items_data.code_names[id - 1];
+    return data.save.items_data.code_names[id - 1];
 };
 
 // Layout of serialized 7-bit encoded int via System.IO.BinaryWriter.Write7BitEncodedInt
 struct EncodedInt7Bit {
-    u8 chunks[while($ == addressof(this) || $[$-1] & 0x80 != 0)];
+    // u8 chunks[while($ == addressof(this) || $[$-1] & 0x80 != 0)];
+    // change vvv to ^^^ when https://github.com/WerWolv/PatternLanguage/pull/244 is merged
+    u8 chunks[while($ == addressof(this) || std::mem::read_unsigned($-1, 1) & 0x80 != 0)];
 
     std::assert(sizeof(chunks) <= 5, "Too many bytes in what should have been a 7 bit encoded Int32");
 } [[format("format_EncodedInt7Bit"), transform("transform_EncodedInt7Bit"), format_write("format_write_EncodedInt7Bit"), sealed]];
@@ -489,7 +506,7 @@ struct Cell {
 // cannot use [[static]] since padding is changes dynamically
 struct CellsColumn {
     padding[get_save_offset(std::core::array_index())];
-    Cell row[world_height];
+    Cell row[world_height] [[inline]];
 };
 
 struct WorldData {
@@ -636,6 +653,29 @@ struct SaveData {
     VarsData vars_data [[name("Vars Data"), comment("Contains C# BinaryFormatter-serialized data")]];
 };
 
+struct MaybeCompressedSaveData {
+    String magic_test @ 0x00 [[hidden]];
+    if (magic_test == "SAVE FILE") {
+        SaveData save @ 0x00 [[inline]];
+    } else {
+        #ifdef __IMHEX__
+            u8 compressed_data[sizeof($)] [[hidden]];
+            std::mem::Section decompressed_section = std::mem::create_section("Decompressed");
+            hex::dec::lzf_decompress(compressed_data, decompressed_section);
+            
+            u8 raw_data[std::mem::get_section_size(decompressed_section)] @ 0x00 in decompressed_section [[hidden]];
+            // do not pass `save` because it will output some wierd bytes
+            hex::core::add_virtual_file(std::format("{}-uncompressed", hex::prv::get_information("file_name")), raw_data);
+        
+            SaveData save @ 0x00 in decompressed_section [[inline]];
+        
+        #endif
+        #ifndef __IMHEX__
+            std::error("Save file decompression is only supported in ImHex pattern language enviroment (requires plugin \"decompress\")");
+        #endif
+    }
+};
+
 s32 save_build = 0;
 
-SaveData data @ 0x00 [[inline]];
+MaybeCompressedSaveData data @ 0x00 [[inline]];
