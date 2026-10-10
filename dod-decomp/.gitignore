@@ -2,6 +2,8 @@
 
 !.gitignore
 !CMakeLists.txt
+!tests/
+
 !main.cpp
 !types.hpp
 !vars.hpp

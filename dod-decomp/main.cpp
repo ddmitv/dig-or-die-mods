@@ -9,7 +9,7 @@
 
 extern "C" {
 
-// FUNCTION: 0x1470
+// FUNCTION: 0x1250
 __declspec(dllexport) void DllSetCallbacks(DelegateCallbackDebug* fp1, DelegateCallbackGetElecProd* fp2) {
     g_callbackDebug = fp1;
     g_callbackGetElecProd = fp2;
@@ -193,7 +193,7 @@ __declspec(dllexport) int DllProcessForces(
             const float waterInfluence = maxWaterExcessDiff * 512.f;
 
             const int16_t forceAdjustment = int16_t(
-                ((baseWeightTerm + waterInfluence) * weightMult - forcesSum) / float(forcesDirectionsNum)
+                (baseWeightTerm * weightMult + waterInfluence * weightMult - forcesSum) / float(forcesDirectionsNum)
             );
 
             if (isReceivingForcesRight) {

@@ -37,6 +37,7 @@ Checks: >
     -readability-math-missing-parentheses,
     -readability-non-const-parameter,
     -readability-uppercase-literal-suffix,
+    -boost-use-ranges,
     
 CheckOptions:
   - key: hicpp-signed-bitwise.IgnorePositiveIntegerLiterals

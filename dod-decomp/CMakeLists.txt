@@ -28,3 +28,5 @@ if (EXISTS "${GAME_DATA_PATH}")
         COMMENT "Copying DLL plugin to: ${OUTPUT_DLL_PATH}"
         VERBATIM)
 endif()
+
+add_subdirectory(tests)
