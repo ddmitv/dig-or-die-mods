@@ -17,12 +17,19 @@ Set-Content -Path "$pluginPath/.gitignore" -Value @"
 
 Set-Content -Path "$pluginPath/$name.csproj" -Value @"
 <Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="../Plugin.Common.props" />
+
   <PropertyGroup>
     <AssemblyName>$assemblyName</AssemblyName>
     <Product>$productName</Product>
     <Version>0.0.0</Version>
   </PropertyGroup>
-  <Import Project="../utils-lib/utils-lib.targets"/>
+
+  <ItemGroup>
+    <ProjectReference Include="../dodmodapi/dodmodapi.csproj" Private="false" />
+  </ItemGroup>
+  
+  <Import Project="../Plugin.Common.targets" />
 </Project>
 "@
 
