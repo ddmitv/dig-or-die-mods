@@ -104,6 +104,10 @@ You can download these from [Github Releases](https://github.com/ddmitv/dig-or-d
 
 Place plugin `.dll` (e.g. `precise_clock.dll`) into `Dig or Die/BepInEx/plugins` folder.
 
+> [!IMPORTANT]
+> Almost all plugins from here depend on `dodmodapi.dll` plugin and **will not** work without it installed. 
+> You can find it in the same place as the other plugins.
+
 Run the game **through Steam**. Plugins should now be active.
 
 > [!NOTE]
