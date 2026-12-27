@@ -19,3 +19,7 @@ You can still customize screen resolution and fullscreen mode via plugin configu
 | `ResolutionWidth`  | `int`  | (previously saved value) | Screen width applied at startup. Invalid screen resolutions will auto-reset to current monitor resolution  |
 | `ResolutionHeight` | `int`  | (previously saved value) | Screen height applied at startup. Invalid screen resolutions will auto-reset to current monitor resolution |
 | `Fullscreen`       | `bool` | (previously saved value) | Fullscreen mode applied at startup                                                                         |
+
+When fullscreen is enabled on Windows, the home screen opens in a small window if Dig or Die starts in the background. Fullscreen applies automatically once the game gains focus.
+
+If an older build gets stuck in an off-center borderless window, focus Dig or Die and press **Alt+Enter** to switch to windowed mode, then press **Alt+Enter** again to restore fullscreen.
